@@ -68,8 +68,8 @@ namespace TrigonometricCalculatorWindows
             PointF? previous = null;
 
             using var gridPen = new Pen(Color.FromArgb(230, 200, 230), 1f);
-            using var labelFont = new Font("Times New Roman", 8.5f);
-            using var zeroFont = new Font("Times New Roman", 10f, FontStyle.Bold);
+            using var labelFont = new Font("Times New Roman", 12f);
+            using var zeroFont = new Font("Times New Roman", 15f, FontStyle.Bold);
             using var labelBrush = new SolidBrush(Color.Black);
 
             double xStep = (MaxDeg - MinDeg) <= 360 ? 45 : 90;
