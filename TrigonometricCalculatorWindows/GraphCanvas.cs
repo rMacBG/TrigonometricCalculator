@@ -67,6 +67,48 @@ namespace TrigonometricCalculatorWindows
 
             PointF? previous = null;
 
+            using var gridPen = new Pen(Color.FromArgb(230, 200, 230), 1f);
+            using var labelFont = new Font("Times New Roman", 8.5f);
+            using var zeroFont = new Font("Times New Roman", 10f, FontStyle.Bold);
+            using var labelBrush = new SolidBrush(Color.Black);
+
+            double xStep = (MaxDeg - MinDeg) <= 360 ? 45 : 90;
+            double firstX = Math.Ceiling(MinDeg/ xStep) * xStep;
+
+            for(double deg = firstX; deg <= MaxDeg + 1e-9;  deg+= xStep)
+            {
+                float px = ToScreenX(deg, pad);
+                g.DrawLine(gridPen, px, pad, px, Height - pad);
+
+                bool isZero = Math.Abs(deg) < 1e-9;
+                Font fontToUse = isZero ? zeroFont : labelFont;
+                string text = $"{deg:0}";
+                SizeF size = g.MeasureString(text, labelFont);
+                float labelX = px - size.Width / 2f;
+                float labelY = Math.Clamp(yZero + 4, pad, Height - pad + 4);
+                g.DrawString(text, fontToUse, labelBrush, labelX, labelY);
+
+            }
+
+            double yStep = (MaxY - MinY) <= 3.0 ? 0.5 : 1.0;
+            double firstY = Math.Ceiling(MinY/ yStep) * yStep;
+            float yAxisX = (MinDeg <= 0 && MaxDeg >= 0) ? ToScreenX(0, pad) : pad;
+
+            for(double y = firstY; y <= MaxDeg + yStep; y+= yStep)
+            {
+                if (Math.Abs(y) < 1e-9)
+                {
+                    continue;
+                }
+                float py = ToScreenY(y, pad);
+                g.DrawLine(gridPen, pad, py, Width - pad, py);
+                string text = yStep < 1.0 ? $"{y:0.0}" : $"{y:0}";
+                SizeF size = g.MeasureString(text, labelFont);
+                float labelX = Math.Max(4, yAxisX - size.Width - 6);
+                float labelY = py - size.Height / 2f;
+                g.DrawString(text, labelFont, labelBrush, labelX, labelY);
+            }
+
             foreach (GraphSample sample in graphSamples)
             {
                 float px = ToScreenX(sample.degrees, pad);
