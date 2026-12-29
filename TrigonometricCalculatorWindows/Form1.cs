@@ -69,22 +69,38 @@ namespace TrigonometricCalculatorWindows
             _canvas.MinY = isBounded ? -1.2 : -3.0;
             _canvas.MaxY = isBounded ? 1.2 : 3.0;
 
-            string raw = _angleBox.Text.Trim().Replace(',', '.');
-            if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double deg))
+            string[] tokens = _angleBox.Text.Split([' '], ':', StringSplitOptions.RemoveEmptyEntries);
+
+            var parsedAngles = new List<double>();
+
+            foreach ( var angle in tokens )
             {
-                _canvas.HighlightedDeg = deg;
-                _canvas.MinDeg = Math.Min(-180, deg - 90);
-                _canvas.MaxDeg = Math.Max(360, deg + 90);
-                _valueLabel.Text = $"{func}({deg}°)";
+                string normalized = angle.Trim().Replace(',',';');
+                if (double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double deg))
+                {
+                    if (!parsedAngles.Contains(deg))
+                    {
+                        parsedAngles.Add(deg);
+                    }
+                }
+            }
+
+            _canvas.HighlightedDeg = parsedAngles;
+
+            if(parsedAngles.Count > 0)
+            {
+                _canvas.MinDeg = Math.Min(-180, parsedAngles.Min() - 90);
+                _canvas.MaxDeg = Math.Max(360, parsedAngles.Max() + 90);
+                _valueLabel.Text = $"{parsedAngles.Count} point(s) on {func}";
             }
             else
             {
-                _canvas.HighlightedDeg = null;
                 _canvas.MinDeg = -180;
                 _canvas.MaxDeg = 360;
                 _valueLabel.Text = string.Empty;
-            }
 
+            }
+            
             _canvas.Invalidate();
         }
     }

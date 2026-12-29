@@ -30,7 +30,7 @@ namespace TrigonometricCalculatorWindows
 
 
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public double? HighlightedDeg { get; set; } = 30;
+        public List<double> HighlightedDeg { get; set; } = new List<double>();
 
         public GraphCanvas()
         {
@@ -131,9 +131,38 @@ namespace TrigonometricCalculatorWindows
                 }
                 previous = current;
             }
-            if(HighlightedDeg is double targetDeg && targetDeg >= MinDeg && targetDeg <= MaxDeg)
+
+            //if(HighlightedDeg is double targetDeg && targetDeg >= MinDeg && targetDeg <= MaxDeg)
+            //{
+            //    double rad = targetDeg * Math.PI / 180.0;
+            //    double? exactY = Function switch
+            //    {
+            //        "sin" => Calculations.SinCalculation(rad),
+            //        "cos" => Calculations.CosCalculation(rad),
+            //        "tan" => Math.Abs(Calculations.CosCalculation(rad)) <= 1e-12 ? null : Calculations.TanCalculation(rad),
+            //        "cotan" => Math.Abs(Calculations.SinCalculation(rad)) <= 1e-12 ? null : Calculations.CotangCalculation(rad),
+            //        _ => null
+            //    };
+            //    if (exactY is double yVal && yVal >= MinY && yVal <= MaxY)
+            //    {
+            //        float hx = ToScreenX(targetDeg, pad);
+            //        float hy = ToScreenY(yVal, pad);
+            //        using var dotBrush = new SolidBrush(Color.DarkOrange);
+            //        g.FillEllipse(dotBrush, hx - 5, hy - 5, 10, 10);
+            //    }
+            //}
+
+            using var dotBrush = new SolidBrush(Color.DarkOrange);
+            using var dotFont = new Font("Times New Roman", 10f, FontStyle.Bold);
+
+            foreach ( double targetDeg in HighlightedDeg )
             {
-                double rad = targetDeg * Math.PI / 180.0;
+                if(targetDeg < MinDeg || targetDeg > MaxDeg)
+                {
+                    continue;
+                }
+
+                double rad = targetDeg * Math.PI / 180;
                 double? exactY = Function switch
                 {
                     "sin" => Calculations.SinCalculation(rad),
@@ -146,10 +175,14 @@ namespace TrigonometricCalculatorWindows
                 {
                     float hx = ToScreenX(targetDeg, pad);
                     float hy = ToScreenY(yVal, pad);
-                    using var dotBrush = new SolidBrush(Color.DarkOrange);
                     g.FillEllipse(dotBrush, hx - 5, hy - 5, 10, 10);
+
+                    double displayY = Math.Abs(yVal) <= 1e-12 ? 0.0 : yVal;
+                    g.DrawString($"{targetDeg:0.#}° ({displayY:0.00})", dotFont, dotBrush, hx + 7, hy - 14);
                 }
-            }
+
+            }    
+
 
         }
 
