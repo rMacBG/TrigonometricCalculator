@@ -62,8 +62,8 @@ namespace TrigonometricCalculatorWindows
                 g.DrawLine(axisPen, xZero, pad, xZero, Height - pad);
             }
 
-            using var asymPen = new Pen(Color.Red);
-            using var curvePen = new Pen(Color.Green);
+            using var asymPen = new Pen(Color.Red, 0.5f);
+            using var curvePen = new Pen(Color.DarkGreen, 2f);
 
             PointF? previous = null;
 
@@ -132,25 +132,6 @@ namespace TrigonometricCalculatorWindows
                 previous = current;
             }
 
-            //if(HighlightedDeg is double targetDeg && targetDeg >= MinDeg && targetDeg <= MaxDeg)
-            //{
-            //    double rad = targetDeg * Math.PI / 180.0;
-            //    double? exactY = Function switch
-            //    {
-            //        "sin" => Calculations.SinCalculation(rad),
-            //        "cos" => Calculations.CosCalculation(rad),
-            //        "tan" => Math.Abs(Calculations.CosCalculation(rad)) <= 1e-12 ? null : Calculations.TanCalculation(rad),
-            //        "cotan" => Math.Abs(Calculations.SinCalculation(rad)) <= 1e-12 ? null : Calculations.CotangCalculation(rad),
-            //        _ => null
-            //    };
-            //    if (exactY is double yVal && yVal >= MinY && yVal <= MaxY)
-            //    {
-            //        float hx = ToScreenX(targetDeg, pad);
-            //        float hy = ToScreenY(yVal, pad);
-            //        using var dotBrush = new SolidBrush(Color.DarkOrange);
-            //        g.FillEllipse(dotBrush, hx - 5, hy - 5, 10, 10);
-            //    }
-            //}
 
             using var dotBrush = new SolidBrush(Color.DarkOrange);
             using var dotFont = new Font("Times New Roman", 10f, FontStyle.Bold);
