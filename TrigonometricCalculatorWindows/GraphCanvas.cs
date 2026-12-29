@@ -32,6 +32,18 @@ namespace TrigonometricCalculatorWindows
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public List<double> HighlightedDeg { get; set; } = new List<double>();
 
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public List<string> Functions { get; set; } = new List<string> { "sin" };
+
+        private static Color GetFunctionColor(string func) => func switch
+        {
+            "sin" => Color.RoyalBlue,
+            "cos" => Color.SeaGreen,
+            "tan" => Color.MediumPurple,
+            "cotan" => Color.DarkMagenta,
+            _ => Color.Yellow,
+        };
+
         public GraphCanvas()
         {
             DoubleBuffered = true;
@@ -39,8 +51,11 @@ namespace TrigonometricCalculatorWindows
             BackColor = Color.White;
         }
 
+        
+
         protected override void OnPaint(PaintEventArgs e)
         {
+            
             base.OnPaint(e);
             Graphics g = e.Graphics;
             const int pad = 32;
@@ -48,8 +63,6 @@ namespace TrigonometricCalculatorWindows
             {
                 return;
             }
-
-            List<GraphSample> graphSamples = GraphSampler.Sample(Function, MinDeg, MaxDeg, stepDeg: 0.5);
 
             using var axisPen = new Pen(Color.LightGray);
             float yZero = ToScreenY(0, pad);
@@ -63,9 +76,9 @@ namespace TrigonometricCalculatorWindows
             }
 
             using var asymPen = new Pen(Color.Red, 0.5f);
-            using var curvePen = new Pen(Color.DarkGreen, 2f);
+            
 
-            PointF? previous = null;
+            
 
             using var gridPen = new Pen(Color.FromArgb(230, 200, 230), 1f);
             using var labelFont = new Font("Times New Roman", 12f);
@@ -83,7 +96,7 @@ namespace TrigonometricCalculatorWindows
                 bool isZero = Math.Abs(deg) < 1e-9;
                 Font fontToUse = isZero ? zeroFont : labelFont;
                 string text = $"{deg:0}";
-                SizeF size = g.MeasureString(text, labelFont);
+                SizeF size = g.MeasureString(text, fontToUse);
                 float labelX = px - size.Width / 2f;
                 float labelY = Math.Clamp(yZero + 4, pad, Height - pad + 4);
                 g.DrawString(text, fontToUse, labelBrush, labelX, labelY);
@@ -94,7 +107,7 @@ namespace TrigonometricCalculatorWindows
             double firstY = Math.Ceiling(MinY/ yStep) * yStep;
             float yAxisX = (MinDeg <= 0 && MaxDeg >= 0) ? ToScreenX(0, pad) : pad;
 
-            for(double y = firstY; y <= MaxDeg + yStep; y+= yStep)
+            for(double y = firstY; y <= MaxY + 1e-9; y+= yStep)
             {
                 if (Math.Abs(y) < 1e-9)
                 {
@@ -109,62 +122,70 @@ namespace TrigonometricCalculatorWindows
                 g.DrawString(text, labelFont, labelBrush, labelX, labelY);
             }
 
-            foreach (GraphSample sample in graphSamples)
+            foreach (string func in Functions)
             {
-                float px = ToScreenX(sample.degrees, pad);
-                
-                if (sample.isAsymptote || sample.Value is not double y || y < MinY || y > MaxY)
+                List<GraphSample> graphSamples = GraphSampler.Sample(func, MinDeg, MaxDeg, stepDeg: 0.5);
+                Color funcColor = GetFunctionColor(func);
+
+                using var curvePen = new Pen(funcColor, 1.75f);
+                PointF? previous = null;
+
+                foreach (GraphSample sample in graphSamples)
                 {
-                    if (sample.isAsymptote)
+                    float px = ToScreenX(sample.degrees, pad);
+
+                    if (sample.isAsymptote || sample.Value is not double y || y < MinY || y > MaxY)
                     {
-                        g.DrawLine(asymPen, px, pad, px, Height - pad);
+                        if (sample.isAsymptote)
+                        {
+                            g.DrawLine(asymPen, px, pad, px, Height - pad);
+                        }
+                        previous = null;
+                        continue;
                     }
-                    previous = null;
-                    continue;
+
+                    var current = new PointF(px, ToScreenY(y, pad));
+                    if (previous is PointF prev)
+                    {
+                        g.DrawLine(curvePen, prev, current);
+
+                    }
+                    previous = current;
                 }
 
-                var current = new PointF(px, ToScreenY(y, pad));
-                if(previous is PointF prev)
+
+                using var dotBrush = new SolidBrush(Color.DarkOrange);
+                using var dotFont = new Font("Times New Roman", 10f, FontStyle.Bold);
+
+                foreach (double targetDeg in HighlightedDeg)
                 {
-                    g.DrawLine(curvePen, prev, current);
+                    if (targetDeg < MinDeg || targetDeg > MaxDeg)
+                    {
+                        continue;
+                    }
+
+                    double rad = targetDeg * Math.PI / 180;
+                    double? exactY = func switch
+                    {
+                        "sin" => Calculations.SinCalculation(rad),
+                        "cos" => Calculations.CosCalculation(rad),
+                        "tan" => Math.Abs(Calculations.CosCalculation(rad)) <= 1e-12 ? null : Calculations.TanCalculation(rad),
+                        "cotan" => Math.Abs(Calculations.SinCalculation(rad)) <= 1e-12 ? null : Calculations.CotangCalculation(rad),
+                        _ => null
+                    };
+                    if (exactY is double yVal && yVal >= MinY && yVal <= MaxY)
+                    {
+                        float hx = ToScreenX(targetDeg, pad);
+                        float hy = ToScreenY(yVal, pad);
+                        g.FillEllipse(dotBrush, hx - 5, hy - 5, 10, 10);
+
+                        double displayY = Math.Abs(yVal) <= 1e-12 ? 0.0 : yVal;
+                        g.DrawString($"{func} {targetDeg:0.#}° ({displayY:0.00})", dotFont, dotBrush, hx + 7, hy - 14);
+                    }
 
                 }
-                previous = current;
+
             }
-
-
-            using var dotBrush = new SolidBrush(Color.DarkOrange);
-            using var dotFont = new Font("Times New Roman", 10f, FontStyle.Bold);
-
-            foreach ( double targetDeg in HighlightedDeg )
-            {
-                if(targetDeg < MinDeg || targetDeg > MaxDeg)
-                {
-                    continue;
-                }
-
-                double rad = targetDeg * Math.PI / 180;
-                double? exactY = Function switch
-                {
-                    "sin" => Calculations.SinCalculation(rad),
-                    "cos" => Calculations.CosCalculation(rad),
-                    "tan" => Math.Abs(Calculations.CosCalculation(rad)) <= 1e-12 ? null : Calculations.TanCalculation(rad),
-                    "cotan" => Math.Abs(Calculations.SinCalculation(rad)) <= 1e-12 ? null : Calculations.CotangCalculation(rad),
-                    _ => null
-                };
-                if (exactY is double yVal && yVal >= MinY && yVal <= MaxY)
-                {
-                    float hx = ToScreenX(targetDeg, pad);
-                    float hy = ToScreenY(yVal, pad);
-                    g.FillEllipse(dotBrush, hx - 5, hy - 5, 10, 10);
-
-                    double displayY = Math.Abs(yVal) <= 1e-12 ? 0.0 : yVal;
-                    g.DrawString($"{targetDeg:0.#}° ({displayY:0.00})", dotFont, dotBrush, hx + 7, hy - 14);
-                }
-
-            }    
-
-
         }
 
         private float ToScreenX(double deg, int pad)
